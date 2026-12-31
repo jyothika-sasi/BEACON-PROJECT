@@ -1,24 +1,31 @@
 import {
   NavLink,
+  Navigate,
   Outlet,
   useLocation,
   useNavigate,
 } from 'react-router-dom'
 
+import { clearSession } from '../api'
+
 function MainLayout() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Get logged-in user
+  const token = sessionStorage.getItem('beaconToken')
   const storedUser = localStorage.getItem('beaconUser')
 
-  const user = storedUser
-    ? JSON.parse(storedUser)
-    : {
-        name: 'User',
-        email: '',
-        role: 'Faculty Advisor',
-      }
+  let user = null
+
+  try {
+    user = storedUser ? JSON.parse(storedUser) : null
+  } catch {
+    user = null
+  }
+
+  if (!token || !user) {
+    return <Navigate to="/login" replace />
+  }
 
   const role = user.role
 
@@ -169,10 +176,10 @@ function MainLayout() {
   // Logout
   // --------------------------------
 
-  const handleLogout = () => {
-    localStorage.removeItem('beaconUser')
-    navigate('/login')
-  }
+ const handleLogout = () => {
+  clearSession()
+  navigate('/login', { replace: true })
+}
 
   // --------------------------------
   // User initials
