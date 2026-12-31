@@ -83,19 +83,6 @@ function Login() {
 
   return (
     <div className="login-page">
-      {/* Left side - Branding Hero (Remove this block if your CSS is single-panel) */}
-      <div className="login-image">
-        <div className="login-image-overlay">
-          <h1>BEACON</h1>
-          <h2>
-            AI-Powered Early Warning System
-            <br />
-            for Student Dropout Prediction
-          </h2>
-        </div>
-      </div>
-
-      {/* Right side - Login Form */}
       <div className="login-container">
         <div className="login-box">
 
