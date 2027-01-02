@@ -7,22 +7,25 @@ import math
 
 from pathlib import Path
 
-# Load the trusted model bundle
 MODEL_PATH = (
     Path(__file__).resolve().parent
     / 'BEACON_LogisticRegression.pkl'
 )
 
+# Load only your trusted trained model.
 bundle = joblib.load(MODEL_PATH)
 
 model = bundle['model']
 features = bundle['feature_names']
 background = bundle['shap_background']
 
-risk_names = ['Low', 'Medium', 'High']
+risk_names = {
+    0: 'Low',
+    1: 'Medium',
+    2: 'High'
+}
 
 
-# Input validation
 def validate_student(student_data):
 
     if set(student_data.keys()) != set(features):
@@ -33,7 +36,6 @@ def validate_student(student_data):
     limits = {
         'Previous_CGPA': (0, 10),
         'Attendance': (0, 100),
-        'Assignment_Completion': (0, 100),
         'Internal_Marks': (0, 100)
     }
 
@@ -41,7 +43,15 @@ def validate_student(student_data):
 
     for feature in features:
 
-        value = float(student_data[feature])
+        raw_value = student_data[feature]
+
+        if isinstance(raw_value, (bool, np.bool_)):
+            raise ValueError(f"Invalid value for {feature}")
+
+        try:
+            value = float(raw_value)
+        except (TypeError, ValueError):
+            raise ValueError(f"Invalid value for {feature}")
 
         if not math.isfinite(value):
             raise ValueError(
@@ -73,7 +83,6 @@ def validate_student(student_data):
     )
 
 
-# Probability prediction
 def predict_probability(data):
 
     data = pd.DataFrame(
@@ -84,7 +93,17 @@ def predict_probability(data):
     return model.predict_proba(data)
 
 
-# Combined prediction and SHAP function
+explainer = shap.Explainer(
+    predict_probability,
+    background,
+    algorithm='exact',
+    output_names=[
+        risk_names[int(c)]
+        for c in model.classes_
+    ]
+)
+
+
 def predict_student_risk(student_data):
 
     student_df = validate_student(student_data)
@@ -96,13 +115,6 @@ def predict_student_risk(student_data):
     probabilities = model.predict_proba(
         student_df
     )[0]
-
-    explainer = shap.Explainer(
-        predict_probability,
-        background,
-        algorithm='exact',
-        output_names=risk_names
-    )
 
     student_shap = explainer(student_df)
 
